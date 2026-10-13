@@ -32,7 +32,7 @@
       noEventsMessage: "No events happening today or tomorrow",
       eventSources: [
         {
-          url: '{{ absURL "api/events.php" }}',
+          url: API_EVENTS_URL.toString(),
           startParam: 'startdate',
           endParam: 'enddate',
           success: function( content ) {
@@ -47,7 +47,7 @@
                 id: eventData.caldaily_id,
                 title: eventData.title, // full-length title is OK in list view
                 start: eventData.date + 'T' + eventData.time,
-                url: '/calendar/event-' + eventData.caldaily_id,
+                url: sitePath('calendar/event-') + eventData.caldaily_id,
             };
 
             event.classNames = [];

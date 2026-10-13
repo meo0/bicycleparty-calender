@@ -1,10 +1,12 @@
 <script>
 import siteConfig from './siteConfig.js'
+import { sitePath } from './urls.js'
 
 export default {
   data() {
     return {
       disclaimer: siteConfig.disclaimer,
+      publicHealthUrl: sitePath('pages/public-health/'),
       }
     }
 } 
@@ -13,7 +15,7 @@ export default {
   <div class="c-addendum">
     <div class="c-notice">
       <div>
-        <div>Support your community!</div> <div>See how you can <a class="c-notice__link" href="/pages/public-health/">help make bike fun safe for all</a>.</div>
+        <div>Support your community!</div> <div>See how you can <a class="c-notice__link" :href="publicHealthUrl">help make bike fun safe for all</a>.</div>
       </div>
     </div>
     <div class="c-disclaimer">

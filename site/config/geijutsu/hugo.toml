@@ -1,0 +1,8 @@
+# Build settings for the university user directory deployment.
+# Run from the repository root with: npm run build:geijutsu
+baseURL = "https://www.geijutsu.tsukuba.ac.jp/~bicycleparty/"
+
+[params.deployment]
+    basePath = "/~bicycleparty/"
+    apiBaseURL = "https://genuine-delight-production-a46d.up.railway.app/api/"
+    eventImagesBaseURL = "https://genuine-delight-production-a46d.up.railway.app/eventimages/"

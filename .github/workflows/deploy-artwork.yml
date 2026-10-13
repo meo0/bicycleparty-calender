@@ -1,0 +1,84 @@
+name: Deploy to Artwork server
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: artwork-production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: artwork-production
+      url: https://www.geijutsu.tsukuba.ac.jp/~bicycleparty/
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build for geijutsu server
+        run: npm run build:geijutsu
+
+      - name: Install SFTP password helper
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes sshpass
+
+      - name: Configure server host keys
+        env:
+          SFTP_HOST_KEY: ${{ secrets.SFTP_HOST_KEY }}
+        run: |
+          if [[ -z "$SFTP_HOST_KEY" ]]; then
+            echo "SFTP_HOST_KEY is not configured." >&2
+            exit 1
+          fi
+
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SFTP_HOST_KEY" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Upload site over SFTP
+        env:
+          SSHPASS: ${{ secrets.SFTP_PASSWORD }}
+        run: |
+          if [[ -z "$SSHPASS" ]]; then
+            echo "SFTP_PASSWORD is not configured." >&2
+            exit 1
+          fi
+
+          sshpass -e sftp \
+            -oBatchMode=no \
+            -oStrictHostKeyChecking=yes \
+            -P 22 \
+            -b - \
+            bicycleparty@www.geijutsu.tsukuba.ac.jp <<'SFTP'
+          cd /public_html
+          lcd bin/geijutsu-public
+          put -r *
+          put .htaccess
+          SFTP

@@ -36,7 +36,7 @@
       navLinks: true,
       eventSources: [
         {
-          url: '{{ absURL "api/events.php" }}',
+          url: API_EVENTS_URL.toString(),
           startParam: 'startdate',
           endParam: 'enddate',
           success: function (content) {
@@ -51,7 +51,7 @@
               id: eventData.caldaily_id,
               title: (eventData.tinytitle ? eventData.tinytitle : eventData.title),
               start: eventData.date + 'T' + eventData.time,
-              url: '/calendar/event-' + eventData.caldaily_id,
+              url: sitePath('calendar/event-') + eventData.caldaily_id,
             };
 
             event.classNames = [];

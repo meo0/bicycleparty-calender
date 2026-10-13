@@ -1,18 +1,46 @@
 const SITE_TITLE = "Bicycle Party";
 
-const API_VERSION = '3';
+const SITE_BASE_PATH = {{ .Site.Params.deployment.basePath | jsonify | safeJS }};
+const API_BASE_URL = new URL(
+  {{ .Site.Params.deployment.apiBaseURL | jsonify | safeJS }},
+  window.location.origin
+);
+const EVENT_IMAGES_BASE_URL = new URL(
+  {{ .Site.Params.deployment.eventImagesBaseURL | jsonify | safeJS }},
+  window.location.origin
+);
 
-const API_BASE_URL = window.location.origin;
-const API_EVENTS_URL = new URL('/api/events.php', API_BASE_URL);
-const API_ICS_URL = new URL('/api/ics.php', API_BASE_URL);
-const API_MANAGE_URL = new URL('/api/manage_event.php', API_BASE_URL);
-const API_RETRIEVE_URL = new URL('/api/retrieve_event.php', API_BASE_URL);
-const API_DELETE_URL = new URL('/api/delete_event.php', API_BASE_URL);
+const API_EVENTS_URL = new URL('events.php', API_BASE_URL);
+const API_ICS_URL = new URL('ical.php', API_BASE_URL);
+const API_MANAGE_URL = new URL('manage_event.php', API_BASE_URL);
+const API_RETRIEVE_URL = new URL('retrieve_event.php', API_BASE_URL);
+const API_DELETE_URL = new URL('delete_event.php', API_BASE_URL);
 
 const API_HEADERS = {
-  'Accept': 'application/json',
-  'Api-Version': API_VERSION
+  'Accept': 'application/json'
 };
+
+function sitePath(path = '') {
+  return SITE_BASE_PATH + String(path).replace(/^\/+/, '');
+}
+
+function siteUrl(path = '') {
+  return new URL(sitePath(path), window.location.origin).toString();
+}
+
+function eventImageUrl(value) {
+  if (!value) return value;
+  const url = new URL(value, window.location.origin);
+  const imageMarker = 'eventimages/';
+  const markerIndex = url.pathname.indexOf(imageMarker);
+  if (url.origin === window.location.origin && markerIndex >= 0) {
+    return new URL(
+      url.pathname.slice(markerIndex + imageMarker.length),
+      EVENT_IMAGES_BASE_URL
+    ).toString();
+  }
+  return value;
+}
 
 const AREA = Object.freeze({
     'P' : 'つくば中心部',

@@ -1,5 +1,5 @@
 <!-- load on all cal pages -->
-{{ $jsCalConfig := resources.Get "js/cal/config.js" | minify }}
+{{ $jsCalConfig := resources.Get "js/cal/config.js" | resources.ExecuteAsTemplate "js/cal/config.js" . | minify }}
 <script src="{{ $jsCalConfig.Permalink }}"></script>
 
 <script type="text/javascript">
@@ -133,7 +133,7 @@
     navLinks: true,
     eventSources: [
       {
-        url: "{{ absURL "api/events.php" }}",
+        url: API_EVENTS_URL.toString(),
         startParam: "startdate",
         endParam: "enddate",
         success: function (content) {
@@ -148,7 +148,7 @@
             id: eventData.caldaily_id,
             title: (eventData.tinytitle ? eventData.tinytitle : eventData.title),
             start: eventData.date + "T" + eventData.time,
-            url: "/calendar/event-" + eventData.caldaily_id,
+            url: sitePath('calendar/event-') + eventData.caldaily_id,
           };
 
           event.classNames = [];

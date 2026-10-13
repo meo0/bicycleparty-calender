@@ -1,142 +1,123 @@
 # Bicycle Party Calendar
 
-本プロジェクトは、ポートランドの自転車コミュニティ [Shift2Bikes](https://www.shift2bikes.org/) が開発・運営するオープンソースプロジェクト [shift-docs](https://github.com/shift-org/shift-docs) をフォークし、筑波大学 ArtDesignProduce（ADP）の授業プロジェクトとして日本語にローカライズしたものです。
+筑波大学 Art Design Produce（ADP）の授業プロジェクトで使用する、自転車イベントの投稿・閲覧カレンダーです。[Shift2Bikes](https://www.shift2bikes.org/) のオープンソースプロジェクト [shift-docs](https://github.com/shift-org/shift-docs) をベースに、日本語化と運用環境向けの調整を行っています。
 
-自転車イベントの作成・閲覧を通じて、自転車の楽しみを広めることを目的としています。
+## 主な機能
 
-# Software
+- 自転車イベントの一覧・詳細表示、検索
+- イベントの投稿、確認メールを使った公開・編集・削除
+- お気に入り、タグ、iCalendar（ICS）配信
+- Hugo によるコンテンツページと Vue によるカレンダー UI
+- SQLite（ローカル）と MySQL（本番）に対応した Node.js API
 
-カレンダーはフロントエンドとバックエンドの2つに分かれています。フロントエンドはWebページと静的コンテンツ、バックエンドはユーザーが投稿したイベントの管理とメール送信を担当しています。
+## 技術構成
 
-The frontend uses:
+| 領域 | 主な技術 | ディレクトリ |
+| --- | --- | --- |
+| コンテンツサイト | Hugo | `site/` |
+| カレンダー UI | Vue 3、Vite | `cal/` |
+| API | Node.js、Express、Knex | `app/` |
+| 開発ツール | Node.js | `tools/` |
+| コンテナ環境 | Docker Compose、Nginx、MySQL | `services/` |
 
-- [Hugo](https://gohugo.io), using:
-  - the theme "s2b_hugo_theme", ported from the ["Universal"](https://themes.gohugo.io/hugo-universal-theme/) theme
-  - the content from the [legacy Shift website](https://old.shift2bikes.org)
-- [Netlify web hosting](https://www.netlify.com) to serve the content
-  - the [Netlify CMS](https://www.netlifycms.org) for editing static pages in Markdown
+## ローカル開発
 
-The backend uses:
-- [Docker](https://www.docker.com/)
-- [Nginx](https://nginx.org/en/)
-- [MySQL](https://www.mysql.com/)
-- [Node.js](https://www.nodejs.org/), and a variety of npm modules.
+### 必要なもの
 
-## Contributing
+- Node.js 20
+- npm
 
-- If you want to change something about the site configuration or theme, [pull requests](https://help.github.com/articles/creating-a-pull-request/) are welcome.  Once you create a PR, you can immediately check out a link to the [build status, log, and a preview of your changes](https://app.netlify.com/sites/shift-docs/deploys).
-- If you only want to edit CONTENT rather than any code or site styling, (including creating new pages), [this doc shows how to easily do so without writing code](/docs/UPDATING.md).
+リポジトリのルートで次を実行します。
 
-# Frontend development with Netlify
+```sh
+npm ci
+npm run dev
+```
 
-While creating a pull request does automatically deploy a preview of the frontend to Netlify, you can also create previews manually: this could help you do things like theme development in your own repository before submitting your pr.
+起動後、[http://localhost:3080](http://localhost:3080) を開いてください。Hugo、Vue、Node.js API が同時に起動します。
 
-1. [fork repo](https://help.github.com/articles/fork-a-repo/)
-2. read the comments in the netlify.toml file around changing the build command in the `[context.production]` section and make changes if needed.
-2. [deploy on Netlify](https://app.netlify.com/start) by linking your forked repo.  Included configuration file `netlify.toml` should mean 0 additional configuration required to get the site running.  If you get a build failure around access denied for ssh, you probably need the advice in step 2 just above this!
+動作確認用のイベントを追加する場合は、別のターミナルで次を実行します。
 
-If you have trouble with it please [file an issue](https://github.com/shift-org/shift-docs/issues/new) to let us know what you tried and what happened when you did.
+```sh
+npm run -w tools make-fake-events
+```
 
-# Local development with Docker
+ローカル環境では確認メールを実際には送信せず、イベント公開用リンクをターミナルへ出力します。
 
-The production backend is run in several docker containers; including nginx, mysql, and the node server.
+### よく使うコマンド
 
-The docker configuration also supports running your own frontend and backend server locally. The following steps assume a Linux, or MacOs development environment. On Windows, you'll need something like the [Windows Subsystem for Linux](https://learn.microsoft.com/en-us/windows/wsl/install).
+```sh
+npm run dev                         # ローカル開発サーバーを起動
+npm test                            # API のテストを実行
+npm run build                       # Hugo と Vue を本番向けにビルド
+npm run -w tools make-fake-events   # 動作確認用イベントを作成
+npm run -w tools new-ethereal-cfg   # Ethereal のテスト用メール設定を作成
+npm run -w tools preview            # 本番 API を使ってローカル表示
+```
 
-1. Install Docker: [https://docs.docker.com/get-docker/](https://docs.docker.com/get-docker/)
-2. Download source code: `git clone https://github.com/shift-org/shift-docs.git`
-3. Start shift site: `cd shift-docs ; ./shift up`  
-  a. If you are running windows, you may need to use a WSL extension in order to execute code in a unix (bash) terminal.  
-4. If you're standing up the site for the first time, add database tables with the setup script: `./shift mysql-pipe < services/db/seed/setup.sql`.
-5. Visit `https://localhost:4443/` . If this leads to an SSL error in chrome, you may try flipping this flag:  chrome://flags/#allow-insecure-localhost
+> [!CAUTION]
+> `npm run -w tools preview` は本番 API に接続します。この状態で作成したイベントは公開環境に反映されます。
 
-Note that no changes to the filesystems **inside** the container should ever be needed;  they read from your **local** filesystem so updating the local FS will show up in the container (perhaps after a restart).  Updating, changing branches, etc can be done with git commands **outside** of the container (`git checkout otherbranch` or `git pull`).
+## Docker を使った開発
 
-So - now you can hopefully access the site.  But a real end-toend test of yoursetup, would be creating an event:
+Nginx、MySQL、Node.js を本番に近い構成で動かす場合は Docker を使用できます。
 
-1. visit https://localhost:4443/addevent/
-2. fill out all required fields (ones marked with an asterisk), for a date a day or two in the future.
-3. save the event (fix any validation errors around missing fields to ensure it saves)
-4. In production, we send you an email with a link to confirm the ride listing. A copy of this email is also written to the log output, which you can view by running ./shift logs node. In local development, we do not send the email, so you will need to get the confirmation link from the log, visit the link, and click 'Publish Event'.
-5. hopefully see your event on the https://localhost:4443/calendar page!
+```sh
+./shift up
+./shift mysql-pipe < services/db/seed/setup.sql  # 初回のみ
+```
 
-## Important Project Files
+[https://localhost:4443/](https://localhost:4443/) へアクセスします。自己署名証明書を使用するため、ブラウザに警告が表示されることがあります。
 
-* `docker-compose.yml`
-  * docker container settings
-  * The defined containers (db, nginx, etc) become pingable host names from the other running containers.  For example, attached to the nginx container, you can "ping db"
-  * Contains the container specific mappings between host and docker container persistent volumes.
+```sh
+./shift logs node       # API のログを表示
+./shift attach node     # Node.js コンテナへ接続
+./shift down            # コンテナを停止
+./shift help            # 利用可能なコマンドを表示
+```
 
-* `shift`
-  * This is the convenience wrapper that sets up the environment and has various convenience sub-commands to connect to the environment and manipulate it as well.  This is how you'll start the project, connect to the database, etc!
-  * contains environment variables that get loaded and are then available for docker to import.  Docker environment variables that will be important are defined separately for each container (see: `docker-compose.yml`).  Run `env` inside an attached docker container to see the variables that made it into the running container.
+設定値は `secrets.example` と `shift.overrides.production` を参考に、それぞれ Git 管理対象外の `secrets` と `shift.overrides` に用意します。認証情報はコミットしないでください。
 
-* `secrets` and `secrets.override`
-  * these are the credentials to connect to your local instance.  You should change them if you host your site allowing public connections!
+## ビルドとデプロイ
 
-* `shift.overrides` and `shift.overrides.production` 
-  * these are the local (potential) configuration overrides, that aren't secret 
+### 通常ビルド
 
-## Shift subcommands of interest
+```sh
+npm run build
+```
 
-* `./shift attach node`
-  * `node` is a reference to the named docker container.  Note that you want just `nginx`, `db` or `node` not the full image name (`shift_nginx_1`)
-  * Attaches to the running docker container in the shift stack
-* `./shift up`
-  * If necessary, first builds, and then starts up the docker containers (will also restart if run while the environment is already running.)
-* `./shift logs nginx`
-  * Will start tailing the logs for the specified container (nginx in this case)
-  * multiple container names can be mentioned
-* `./shift down`
-  * stops the docker containers
+生成物は `bin/dist/` に出力されます。
 
-## Docker Daemon commands of interest
+### 筑波大学芸術系サーバー
 
-* `docker ps`
-  * lists all of the running process and port information from docker (ex: you can see the postgres service port)
-* `docker volume ls`
-  * This will show the persistent volumes that docker knows about. The shift project volumes are prefixed with `shift_`
-  * The "shift_" docker namespace comes from the shift file: `export COMPOSE_PROJECT_NAME="shift"`
+```sh
+npm run build:geijutsu
+```
 
+生成物は `bin/geijutsu-public/` に出力されます。GitHub Actions は `main` ブランチへの push または手動実行で、この内容を SFTP デプロイします。GitHub Environment、Secrets、手動アップロードの設定は [芸術系サーバーへのデプロイ手順](docs/GEIJUTSU_DEPLOY.md) を参照してください。
 
-# Local development with Node.js
+## ディレクトリ構成
 
-You can also do local development with node. These steps will setup a local node server which, by default, acts as both frontend and backend. 
+```text
+.
+├── app/        # Express API、データモデル、テスト
+├── cal/        # Vue 製カレンダー UI
+├── docs/       # 運用・設計ドキュメント
+├── services/   # Nginx、MySQL などのコンテナ設定
+├── site/       # Hugo のコンテンツ、テーマ、静的ファイル
+├── tools/      # 開発・ビルド補助スクリプト
+├── shift       # Docker 環境の操作スクリプト
+└── package.json
+```
 
-After cloning the repo, install [node](https://nodejs.org/en/download) (currently Node.js v20). Then, open a command prompt or terminal window, change to some useful directory for development, and do the following:
+詳細は [プロジェクト構成](docs/STRUCTURE.md)、[データベース](docs/DATABASE.md)、[API](docs/CALENDAR_API.md)、[運用・保守](docs/MAINTENANCE.md) を参照してください。
 
-1. `cd shift-docs`
-2. `npm install`
-3. optionally, create some placeholder events with: `npm run -w tools make-fake-events`
-4. `npm run dev`
-5. browse to http://localhost:3080, and you should see the site running locally.
+## コントリビューション
 
-When you new create events, the link for activating those events will be written to the terminal. ( In this mode, [Sqlite](https://www.sqlite.org/index.html) is used instead of MySQL. )
+コードやデザインの変更は Pull Request で提案してください。文章や固定ページは `site/content/` 以下の Markdown を編集します。詳細は [更新ガイド](docs/UPDATING.md) を参照してください。
 
-### Node tests
+変更前に `npm test` を実行し、フロントエンドを変更した場合は `npm run build` も確認してください。
 
-If you are writing javascript code in the node backend, you can test everything is working as expected using `npm test`.
+## ライセンス
 
-
-### Local previews using production data
-
-As an alternative to `npm run dev`, you can preview a local frontend with the actual production backend by using: `npm run -w tools preview`.  
-
-**NOTE:** any events you create while previewing this way *will* be seen by the world!
-
-
-### Ethereal email
-
-Before executing `npm run dev`, you can configure email debugging using `npm run -w tools new-ethereal-cfg`. It will generate a `shift-email.cfg` file in your `bin` directory which will be used when adding new events. Use the username and password listed in that file to check for emails here: https://ethereal.email/login.
-
-No actual emails are sent when running this way.
-
-### Search info
-
-When developing the local server, here is the interface to test search locallt:
-- run `npm run -w tools make-fake-events` to create events
-- Sample event query: http://localhost:3080/api/search.php?q=Move&l=5&o=3&all=true
-- ?q = `term` to search for (req'd)
-- &l = `limit`, number of items per page (optional)
-- &o = `offset`, where to start the page in the resultset (optional)
-- &old=true, search all events, not just events from now forward. (optional)
+[MIT License](LICENSE.md)

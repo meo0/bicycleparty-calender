@@ -119,6 +119,12 @@ disableKinds = ["taxonomy", "term"]
     title = "スポンサー"
     subtitle = ""
 
+[params.deployment]
+    # Defaults used by local development and the existing root deployment.
+    basePath = "/"
+    apiBaseURL = "/api/"
+    eventImagesBaseURL = "/eventimages/"
+
 # allows HTML in Markdown (e.g. Pedalpalooza archive pages from 2007 and earlier)
 [markup.goldmark.renderer]
     unsafe = true

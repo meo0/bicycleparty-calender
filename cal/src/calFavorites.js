@@ -1,4 +1,5 @@
 import siteConfig from './siteConfig.js'
+import { sitePath } from './urls.js'
 
 export function buildPage() {
   function disabled() {
@@ -14,8 +15,8 @@ export function buildPage() {
     shortcuts: {
       prev: disabled,
       next: disabled,
-      addevent: "/addevent/",
-      donate: "/pages/donate",
+      addevent: sitePath("addevent/"),
+      donate: sitePath("pages/donate"),
     } 
   }; 
 }

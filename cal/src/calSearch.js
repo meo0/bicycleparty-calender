@@ -3,6 +3,7 @@
  */
 import dataPool from './support/dataPool.js'
 import siteConfig from './siteConfig.js'
+import { sitePath } from './urls.js'
 
 export async function fetchSearch(searchStr, offset, searchAll) {
   const result = await dataPool.getSearch(searchStr, offset, searchAll);
@@ -66,8 +67,8 @@ function buildShortcuts(offset, limit, count, total) {
         }
       };
     } : disabled,
-    addevent: "/addevent/",
-    donate: "/pages/donate",
+    addevent: sitePath("addevent/"),
+    donate: sitePath("pages/donate"),
     favorites(vm) {
       return {
         click() {

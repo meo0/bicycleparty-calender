@@ -152,7 +152,7 @@
             if (!file || (file.size > 1024*1024*2)) {
               // worst comes to worst, it will show an broken image
               // which the user would also see as an error.
-              img.attr("src", "/img/cal/icons/image.svg");
+              img.attr("src", sitePath("img/cal/icons/image.svg"));
             } else {
               const reader = new FileReader();
               reader.onload = function(next) {
@@ -200,15 +200,16 @@
                       $('#success-modal').modal('show');
                       // update the image in case it was changed.
                       let imgDisplay = $('div.image-display').find('a');
-                      imgDisplay.attr("href", returnVal.image);
-                      imgDisplay.find("img").attr("src", returnVal.image);
+                      const imageUrl = eventImageUrl(returnVal.image);
+                      imgDisplay.attr("href", imageUrl);
+                      imgDisplay.find("img").attr("src", imageUrl);
                     } else {
                         let newUrl = 'event-submitted';
                         history.pushState({}, newUrl, newUrl);
                         // hide the edit button on the page
                         $('.edit-buttons').prop('hidden', true);
                         // set the text of the page
-                        $('#mustache-html').html('<p>イベントが送信されました！メールを確認してイベントの公開を完了してください。</p><p><a href="/calendar/">今後のイベントを見る</a>または<a href="/addevent/">別のイベントを追加</a></p>');
+                        $('#mustache-html').html(`<p>イベントが送信されました！メールを確認してイベントの公開を完了してください。</p><p><a href="${sitePath('calendar/')}">今後のイベントを見る</a>または<a href="${sitePath('addevent/')}">別のイベントを追加</a></p>`);
                         _isFormDirty = false;
                         $('#submit-email').text(postVars.email);
                         $('#submit-modal').modal('show');
@@ -293,7 +294,7 @@
             shiftEvent.codeOfConduct = false;
             shiftEvent.readComic = false;
             populateEditForm(shiftEvent, function(eventHTML) {
-                var newUrl = '/addevent/';
+                var newUrl = sitePath('addevent/');
                 history.pushState({}, newUrl, newUrl);
                 $('#mustache-html').empty().append(eventHTML);
                 $('html, body').animate({
@@ -383,7 +384,6 @@
         let opts = {
             type: 'POST',
             url: url.toString(),
-            headers: { 'Api-Version': API_VERSION },
             contentType: false,
             processData: false,
             cache: false,
@@ -393,7 +393,7 @@
                 $('#success-message').text(msg);
                 $('#success-modal').modal('show');
                 $('#success-ok').on('click',function() {
-                    window.location.href = '/calendar/';
+                    window.location.href = sitePath('calendar/');
                 });
             },
             error: function(returnVal) {
@@ -444,7 +444,7 @@
 
     $(document).on('click', '#confirm-cancel', function() {
         $.fn.cleanFormDirt();
-        window.location.href = '/calendar/';
+        window.location.href = sitePath('calendar/');
     });
 
     $(document).off('click', '#confirm-delete')

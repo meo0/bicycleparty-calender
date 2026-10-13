@@ -100,7 +100,7 @@ menu:
 
 走行リストで使用される可能性のある用語は次のとおりです：
 
-* LNT: [Leave no trace](https://ja.wikipedia.org/wiki/%E3%83%AA%E3%83%BC%E3%83%96%E3%83%8E%E3%83%BC%E3%83%88%E3%83%AC%E3%82%A4%E3%82%B9) - 痕跡を残さない
+* LNT: [Leave no trace](https://en.wikipedia.org/wiki/Leave_No_Trace) - 痕跡を残さない
 * R2R: 「ride to the ride」；別の走行に到着するための走行
 * corkers, corking: 交差点で脇道からの交通をブロックして、走行の残りが中断なく自由に通過できるようにするライダー
 * no-drop: 誰も置き去りにされない走行 — 機械的な困難、遅いライダーなどの場合に、走行はすべてのライダーを待ちます

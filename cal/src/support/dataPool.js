@@ -3,13 +3,11 @@
  * but maybe the browser can handle that well enough itself
  */
 import dayjs from 'dayjs'
+import { apiUrl, eventImageUrl } from '../urls.js'
 
-const API_VERSION = '3';
-const API_BASE_URL = window.location.origin;
-// const API_BASE_URL = "https://api.shift2bikes.org";
-const API_EVENTS_URL = new URL(`/api/events.php`, API_BASE_URL);
-const API_SEARCH_URL = new URL(`/api/search.php`, API_BASE_URL);
-const API_ICS_URL    = new URL('/api/ics.php', API_BASE_URL);
+const API_EVENTS_URL = apiUrl('events.php');
+const API_SEARCH_URL = apiUrl('search.php');
+const API_ICS_URL    = apiUrl('ical.php');
 
 // cache the most recent range.
 // useful for front-end development where browser caching is disable.
@@ -39,7 +37,7 @@ export default {
       } 
       const oneEvent = (data && data.events?.length > 0) ? data.events[0] : null;
       if (oneEvent) {
-        caldaily_map.set(caldaily_id, oneEvent);
+        mungeEvent(oneEvent);
       }
       return oneEvent;
     }
@@ -86,11 +84,16 @@ export default {
 // change dates into dayjs; and sort.
 function mungeEvents(events) {
   events.forEach(evt => {
-    evt.moment = dayjs(`${evt.date}T${evt.time}`);
-    caldaily_map.set(evt.caldaily_id, evt);
+    mungeEvent(evt);
   });
 }
 
+
+function mungeEvent(evt) {
+  evt.moment = dayjs(`${evt.date}T${evt.time}`);
+  evt.image = eventImageUrl(evt.image);
+  caldaily_map.set(evt.caldaily_id, evt);
+}
 function buildUrl(endpoint, pairs) {
   const url = new URL(endpoint);
   for (const [key, value] of Object.entries(pairs)) {

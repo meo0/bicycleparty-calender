@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import sources from './sources/sourcePool.js'
 import helpers from './calHelpers.js'
 import siteConfig from './siteConfig.js'
+import { sitePath } from './urls.js'
 
 export async function fetchRange(startDate) {
   const start = dayjs(startDate).startOf('day'); // if start is missing, dayjs returns now()
@@ -73,8 +74,8 @@ function buildShortcuts(start) {
         }
       };
     },
-    addevent:  "/addevent/",
-    donate: "/pages/donate",
+    addevent: sitePath("addevent/"),
+    donate: sitePath("pages/donate"),
     favorites(vm) {
       return {
         click() {

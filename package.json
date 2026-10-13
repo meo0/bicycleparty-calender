@@ -27,6 +27,10 @@
     "build-hugo": "exec-bin bin/hugo/hugo -s site -d ../bin/dist",
     "build-vite": "npm -w cal run build",
 
+    "build:geijutsu": "npm run build:hugo:geijutsu && npm run build:vite:geijutsu && node tools/prepareGeijutsuBuild.js",
+    "build:hugo:geijutsu": "exec-bin bin/hugo/hugo -s site -e geijutsu -d ../bin/geijutsu-public --cleanDestinationDir",
+    "build:vite:geijutsu": "npm -w cal run build:geijutsu",
+
     "predeploy": "npm i --workspaces=false && npm i -w cal",
     "deploy": "concurrently --max-processes 1 -P 'npm:deploy:hugo -- {@}' 'npm:deploy:vite' --",
     "deploy:hugo": "exec-bin bin/hugo/hugo -s site",

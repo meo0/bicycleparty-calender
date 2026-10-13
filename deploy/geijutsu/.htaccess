@@ -1,0 +1,19 @@
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /~bicycleparty/404.html
+
+RewriteEngine On
+RewriteBase /~bicycleparty/
+
+# Keep real files and directories as-is.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^addevent(?:/.*)?$ addevent/index.html [L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^calendar/event-.*$ calendar/event/index.html [L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^events(?:/.*)?$ events/index.html [L]

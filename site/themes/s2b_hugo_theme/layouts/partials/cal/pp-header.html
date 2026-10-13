@@ -1,5 +1,5 @@
 <div class="pp-banner">
-  <a href="{{ .Param "poster-image" }}"><img alt="{{ .Param "festival.name" }}" id="pedalpalooza-img" src="{{ .Param "banner-image" }}"></a>
+  <a href="{{ strings.TrimPrefix "/" (.Param "poster-image") | relURL }}"><img alt="{{ .Param "festival.name" }}" id="pedalpalooza-img" src="{{ .Param "banner-image" }}"></a>
   <div>
     <span class="pp-headline">{{ .Param "festival.name" }}</span>
     <span class="pp-daterange">{{ .Param "daterange" }}</span>
@@ -11,14 +11,14 @@
     <span>About {{ .Param "festival.name" }}</span>
   </button>
   <div id="pp-description">
-      <p><a href="/pages/bike-summer/">Bike Summer</a> (aka Pedalpalooza) is a festival of bikey fun. Hundreds of different events are organized by people like you. Most rides are free and all are open to the public to join.</p>
+      <p><a href="{{ "pages/bike-summer/" | relURL }}">Bike Summer</a> (aka Pedalpalooza) is a festival of bikey fun. Hundreds of different events are organized by people like you. Most rides are free and all are open to the public to join.</p>
 
       {{ if eq (now.Year) (.Param "year") }}
       <p>{{ .Param "festival.name" }} is <strong>three whole months</strong> of fun on two wheels. 
 
-      {{ if .Site.Params.festival.active }}<a href="/addevent/"><strong>Add your events for June, July, and August {{ .Param "year" }} now!</strong></a> Seeking inspiration? {{ end }}
+      {{ if .Site.Params.festival.active }}<a href="{{ "addevent/" | relURL }}"><strong>Add your events for June, July, and August {{ .Param "year" }} now!</strong></a> Seeking inspiration? {{ end }}
 
-      View the <a href="/archive/pedal-palooza-archives/">archives</a> of past festivals. If you need help creating or editing an event, check out the <a href="/pages/calendar-faq/">calendar FAQ</a> or <a href="mailto:bikecal@shift2bikes.org">contact the calendar crew</a>.</p>
+      View the <a href="{{ "archive/pedal-palooza-archives/" | relURL }}">archives</a> of past festivals. If you need help creating or editing an event, check out the <a href="{{ "pages/calendar-faq/" | relURL }}">calendar FAQ</a> or <a href="mailto:bikecal@shift2bikes.org">contact the calendar crew</a>.</p>
 
 <p>Check <a href="https://www.bike-summer.org/">Bike-Summer.org</a> for updates, follow <a href="https://www.instagram.com/pedalpaloozapdx/">Bike Summer on Instagram</a>, and tag posts about rides <strong>@pedalpaloozapdx</strong>!</p>
 
@@ -29,7 +29,7 @@
         </p>
         <p>
           <span>Support year-round bike fun</span>
-          <a href="/pages/donate/">Donate to {{ .Site.Title }}</a>
+          <a href="{{ "pages/donate/" | relURL }}">Donate to {{ .Site.Title }}</a>
         </p>
       </div>
 

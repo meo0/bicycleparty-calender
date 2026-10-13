@@ -8,6 +8,7 @@ import dayjs from 'dayjs'
 import advancedFormat from 'dayjs/plugin/advancedFormat'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
 import duration from 'dayjs/plugin/duration'
+import { sitePath } from './urls.js'
 
 dayjs.extend(advancedFormat);
 dayjs.extend(customParseFormat);
@@ -26,14 +27,14 @@ if (menu.calendar) {
   */
 }
 
-const logo = "/img/cal/logos/shift-logo.svg#shift-logo";
+const logo = sitePath("img/cal/logos/shift-logo.svg#shift-logo");
 
 export default {
   logo,
   // for a ride when no image has been specified.
   defaultRideBanner: {
     alt: "Default image for a community organized ride.",
-    image: "/img/banner_bikes_city.jpg",
+    image: sitePath("img/banner_bikes_city.jpg"),
   },
   // in a strange coincidence, banner matches the format of the pedalp.js data
   // ( see: generated site/buildFestivalDates.html )   
@@ -58,6 +59,6 @@ export default {
   // see buildMenu.html
   menu: menu,
   disclaimer: siteInfo.disclaimer,  
-  socialapi: "/socialapi/",
+  socialapi: sitePath("socialapi/"),
   title: "Bicycle Party",
 };

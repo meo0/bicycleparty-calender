@@ -3,6 +3,7 @@
  * ported from the jquery helpers.js
  */
 import icons from './icons.js';
+import { sitePath } from './urls.js';
 
 class Tag {
   constructor(key, text, desc, icon) {
@@ -90,7 +91,7 @@ export default {
           short: evt.safetyplan ? "yes" : "no",
           text: evt.safetyplan ? "Safety Plan" : "No COVID plan",
           icon: icons.get('safetyPlan'),
-          link: "/pages/public-health/#safety-plan"
+          link: sitePath("pages/public-health/#safety-plan")
         };
       }
     }

@@ -51,6 +51,8 @@ $(document).ready(function() {
                     }
                     value.webLink = container.getWebLink(value.weburl);
                     value.contactLink = container.getContactLink(value.contact);
+                    value.image = eventImageUrl(value.image);
+                    value.shareable = siteUrl(`calendar/event-${value.caldaily_id}`);
 
                     let exportURL = new URL(API_ICS_URL);
                     exportURL.searchParams.set('id', value.id);

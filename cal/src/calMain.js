@@ -4,6 +4,7 @@
 import { createApp } from 'vue'
 import { createWebHistory, createRouter } from 'vue-router'
 import './style.css'
+import { siteBasePath } from './urls.js'
 
 // our main page:
 import CalMain from './CalMain.vue'
@@ -26,7 +27,7 @@ sourcePool.register(/*socialSource, */eventSource, festivalSource);
 
 // the router reads and writes the user's address bar
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(siteBasePath),
   routes: [
     // paths do url matching 
     { 

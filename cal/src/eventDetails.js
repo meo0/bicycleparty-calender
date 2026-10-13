@@ -7,6 +7,7 @@ import helpers from './calHelpers.js'
 import icons from './icons.js';
 import siteConfig from './siteConfig.js'
 import favorites from './support/favorites.js'
+import { sitePath } from './urls.js'
 
 export function buildPage(evt, calStart, fullPath) {
   const title = `${(evt.tinytitle || evt.title)} - Calendar - ${siteConfig.title}`;
@@ -49,7 +50,7 @@ function buildShortcuts(evt, fullPath) {
         }
       };
     },
-    addevent: "/addevent/",
+    addevent: sitePath("addevent/"),
     // hide share till its ready
     // see also the ShortcutButton
     // this might depend on platform or sussing out capabilities.
