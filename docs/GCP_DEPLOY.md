@@ -10,7 +10,7 @@ flowchart LR
   Browser --> Run[Cloud Run Node.js API]
   Run --> SQL[Cloud SQL MySQL]
   Run --> Storage[非公開 Cloud Storage]
-  Run --> Resend[Resend 確認メール]
+  Run --> SMTP[大学メール SMTP 確認メール]
   GitHub[GitHub Actions] --> Build[Cloud Build / Artifact Registry]
   Build --> Run
   GitHub --> University
@@ -21,7 +21,10 @@ flowchart LR
 | 入力 | 内容 |
 | --- | --- |
 | `GCP_PROJECT_ID` | 課金を有効化したプロジェクトのID。表示名とは別です |
-| `MAIL_FROM` | Resendで送信可能な、検証済みドメインのメールアドレス |
+| `SMTP_HOST` | 大学メールのSMTP送信サーバー（ホスト名） |
+| `SMTP_PORT` | SMTPポート（通常 `587` または `465`。未設定時は `587`） |
+| `SMTP_USER` | 大学メールのSMTPログインユーザー名 |
+| `MAIL_FROM` | 送信元メールアドレス（省略時は `SMTP_USER` と同じ） |
 | `GITHUB_REPOSITORY` | 自分のフォークの `owner/repository`。上流のshift-orgではありません |
 | `GITHUB_REPOSITORY_ID` / `GITHUB_OWNER_ID` | GitHub APIで取得する数値ID |
 | 公開サイトURL | `https://www.geijutsu.tsukuba.ac.jp/~bicycleparty/` |
@@ -43,7 +46,10 @@ cd YOUR_REPOSITORY
 git switch feature/gcp-cloud-run
 export GCP_PROJECT_ID='YOUR_PROJECT_ID'
 export GCP_REGION='asia-northeast1'
-export MAIL_FROM='YOUR_VERIFIED_SENDER'
+export SMTP_HOST='YOUR_SMTP_HOST'
+export SMTP_PORT='587'
+export SMTP_USER='YOUR_SMTP_USER'
+export MAIL_FROM='YOUR_UNIVERSITY_EMAIL'
 gcloud config set project "$GCP_PROJECT_ID"
 gcloud auth list
 ```
@@ -83,8 +89,8 @@ ConsoleでPITRが有効であることも確認してください。削除保護
 
 1. Cloud SQL → `bicycleparty-db` → ユーザーで、組み込み認証のユーザー `bicycleparty` を作成し、強いパスワードを設定します。
 2. Secret Manager → `bicycleparty-db-password` に、そのパスワードを新しいバージョンとして登録します。
-3. Secret Manager → `bicycleparty-resend-key` に、Resendの送信用APIキーを新しいバージョンとして登録します。
-4. Resendで送信ドメインと `MAIL_FROM` が利用可能であることを確認します。
+3. Secret Manager → `bicycleparty-smtp-pass` に、大学メールのSMTPパスワードを新しいバージョンとして登録します。
+4. 大学メールの `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `MAIL_FROM` が学外からの送信に利用できることを確認します。
 
 実行用SAはDB接続・画像オブジェクト操作・必要なシークレット読取、初期化用SAはDB接続とシークレット読取を担当します。
 デプロイ用SAはCloud Run更新・Job実行・Cloud Build実行と関連アカウントの利用、ビルド用SAはイメージ登録・ソース読取・ログ出力を担当します。
@@ -129,8 +135,9 @@ curl --fail "$API_URL/healthz"
 | `GCS_BUCKET` | GCP画像バケット。未設定なら従来のローカル保存 |
 | `PUBLIC_SITE_URL` | 大学の公開URL。`/~bicycleparty/` を含む |
 | `PUBLIC_API_URL` | Cloud Run URL＋`/api/`。APIの前後ページリンクやICSリンクに使用 |
-| `SMTP_USER` | Resendの送信元・返信先・運営宛コピーのアドレス |
-| `RESEND_API_KEY` | Secret Managerから注入する送信キー |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | 大学メールのSMTP接続先。`SMTP_SECURE` 省略時は465番のみ自動true |
+| `SMTP_USER` / `SMTP_PASS` | SMTP認証ユーザーとSecret Managerのパスワード |
+| `MAIL_FROM` / `MAIL_REPLY_TO` | 送信元・返信先・運営宛コピーのアドレス（省略時は `SMTP_USER`） |
 
 既存の `/api/*.php` と画像URLの形式は維持します。`/healthz` を追加しています。
 画像URLのリビジョン番号は既存仕様と同様にキャッシュ更新用で、取得対象は最新画像です。
@@ -140,7 +147,7 @@ curl --fail "$API_URL/healthz"
 
 上流のバックエンド更新を取り込みやすくするため、GCP固有処理は `app/gcp/` と `deploy/gcp/` に隔離しています。
 
-- **独立ファイル（上流と競合しない）**: `app/gcp/server.js`（Cloud Run起動・CORS・`/healthz`・`/eventimages`・`appEndpoints` のラップ）、`app/gcp/init-db.js`、`app/gcp/verify-db.js`、`app/gcp/storage.js`、`app/gcp/applyConfig.js`、`app/gcp/resendEmailer.js`、`deploy/gcp/*`
+- **独立ファイル（上流と競合しない）**: `app/gcp/server.js`（Cloud Run起動・CORS・`/healthz`・`/eventimages`・`appEndpoints` のラップ）、`app/gcp/init-db.js`、`app/gcp/verify-db.js`、`app/gcp/storage.js`、`app/gcp/applyConfig.js`、`app/gcp/patchEmailer.js`、`deploy/gcp/*`
 - **上流ファイルへの最小フック（計6ファイル＋`app/package.json`）**: `app/config.js`（1行）、`app/db.js`（`socketPath` 分岐）、`app/models/tables.js`（`config.db.engine`）、`app/uploader.js`（`gcp/storage.write` 委譲）、`app/emailer.js`（1行）、`app/nunjucks.js`（`__dirname` 相対化）
 - 上流の `app/app.js`・`app/appEndpoints.js`・`app/endpoints/*`・`app/models/calDaily.js` などは原則そのまま維持します。
 
@@ -166,12 +173,15 @@ GitHub Settings → Environmentsで `gcp-production` を作成し、Variablesを
 | `GCP_PROJECT_ID` | 使用するプロジェクトID |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | スクリプトが出力するProvider名 |
 | `GCP_DEPLOY_SERVICE_ACCOUNT` | スクリプトが出力するデプロイ用SA |
-| `MAIL_FROM` | 検証済み送信元 |
+| `SMTP_HOST` | 大学メールのSMTPホスト名 |
+| `SMTP_PORT` | SMTPポート（例: `587` または `465`） |
+| `SMTP_USER` | SMTPログインユーザー名 |
+| `MAIL_FROM` | 送信元メールアドレス（省略時は `SMTP_USER`） |
 
 `gcp-production` の許可ブランチは `main` と `feature/gcp-cloud-run` にします。
 大学サーバー用 `artwork-production` も同じ2ブランチを許可します。
 大学の `SFTP_PASSWORD` と `SFTP_HOST_KEY` は従来どおりEnvironmentまたはRepository Secretsに置きます。
-Googleのサービスアカウント鍵、DBパスワード、ResendキーをGitHubへコピーする必要はありません。
+Googleのサービスアカウント鍵、DBパスワード、SMTPパスワードをGitHubへコピーする必要はありません。
 
 ## 5. 作業ブランチを大学サーバーで検証
 
@@ -200,7 +210,7 @@ Googleのサービスアカウント鍵、DBパスワード、ResendキーをGit
 - 画像の追加・上書き・表示、イベントの編集・削除ができる。
 - ブラウザの通信先がCloud Runで、Railwayや大学の存在しない `/api/` へ向いていない。
 - API再デプロイ後もイベント・画像が残る。
-- Resendエラー、DB障害、画像取得エラーが適切に失敗し、秘密情報がログへ出ない。
+- SMTPエラー、DB障害、画像取得エラーが適切に失敗し、秘密情報がログへ出ない。
 - 通常ローカル開発が引き続き動く。
 
 ### 成功後にmainへ統合

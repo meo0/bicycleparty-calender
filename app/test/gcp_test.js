@@ -24,7 +24,10 @@ describe('GCP configuration', () => {
       NODE_PORT: '3090',
       MYSQL_SOCKET_PATH: '/cloudsql/project:region:database',
       MYSQL_ENGINE: 'InnoDB',
-      SMTP_USER: 'ride@example.com',
+      SMTP_HOST: 'smtp.example.ac.jp',
+      SMTP_PORT: '465',
+      SMTP_USER: 'bicycleparty',
+      MAIL_FROM: 'bicycleparty@example.ac.jp',
     };
     const result = JSON.parse(execFileSync(process.execPath, ['-e', `
       const c = require('./config');
@@ -36,6 +39,11 @@ describe('GCP configuration', () => {
         socketPath: c.db.connect.socketPath,
         engine: c.db.engine,
         siteName: c.site.name,
+        smtpHost: c.smtp.host,
+        smtpPort: c.smtp.port,
+        smtpSecure: c.smtp.secure,
+        smtpUser: c.smtp.auth.user,
+        sender: c.email.sender.address,
         support: c.email.support,
       }));
     `], { cwd: config.appPath, env, encoding: 'utf8' }));
@@ -48,7 +56,12 @@ describe('GCP configuration', () => {
       socketPath: '/cloudsql/project:region:database',
       engine: 'InnoDB',
       siteName: 'Bicycle Party',
-      support: 'ride@example.com',
+      smtpHost: 'smtp.example.ac.jp',
+      smtpPort: 465,
+      smtpSecure: true,
+      smtpUser: 'bicycleparty',
+      sender: 'bicycleparty@example.ac.jp',
+      support: 'bicycleparty@example.ac.jp',
     });
   });
 });
@@ -162,46 +175,28 @@ describe('private GCS event images', () => {
   });
 });
 
-describe('Resend delivery', () => {
-  let send;
-  let originalKey;
+describe('SMTP production logging safety', () => {
   let originalProduction;
 
   beforeEach(() => {
-    originalKey = config.resendApiKey;
     originalProduction = config.production;
-    config.resendApiKey = `test-only-${Math.random()}`;
     config.production = true;
-    send = sinon.stub();
-    sinon.stub(require('resend'), 'Resend').returns({ emails: { send } });
   });
 
   afterEach(() => {
     sinon.restore();
-    config.resendApiKey = originalKey;
     config.production = originalProduction;
   });
 
-  it('reports Resend API during initMail', async () => {
-    assert.equal(await emailer.initMail(), 'Resend API');
-  });
-
-  it('rejects a resolved Resend API error', async () => {
-    send.resolves({ data: null, error: { name: 'validation_error', message: 'private info' } });
-    await assert.rejects(
-      () => emailer.sendMail({ from: 'sender@example.com', to: 'recipient@example.com' }),
-      { message: 'Email delivery failed: validation_error' },
-    );
-  });
-
-  it('sends replyTo and never logs editing secrets in production', async () => {
-    send.resolves({ data: { id: 'message-id' }, error: null });
+  it('never logs organizer addresses or editing secrets in production', async () => {
     const log = sinon.stub(console, 'log');
     await emailer.sendMail(
-      { from: 'sender@example.com', to: 'recipient@example.com', replyTo: 'support@example.com' },
-      'edit-secret',
+      { from: 'sender@example.com', to: 'recipient@example.com', replyTo: 'support@example.com', subject: 'Test', text: 'Body' },
+      'organizer@example.com',
+      'https://www.geijutsu.tsukuba.ac.jp/~bicycleparty/addevent/edit-1-topsecret',
     );
-    assert.equal(send.firstCall.args[0].replyTo, 'support@example.com');
-    assert.ok(!JSON.stringify(log.args).includes('edit-secret'));
+    const logged = JSON.stringify(log.args);
+    assert.ok(!logged.includes('topsecret'));
+    assert.ok(!logged.includes('organizer@example.com'));
   });
 });

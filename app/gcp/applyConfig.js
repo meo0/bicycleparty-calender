@@ -7,10 +7,18 @@ function env(name, fallback) {
 module.exports = function applyConfig(config) {
   config.production = env('NODE_ENV') === 'production';
   config.autoInitializeDb = env('AUTO_INITIALIZE_DB', 'true') === 'true';
-  config.resendApiKey = env('RESEND_API_KEY');
   config.site.listen = Number(env('PORT', env('NODE_PORT', config.site.listen)));
   config.db.engine = env('MYSQL_ENGINE', 'InnoDB');
   config.image.bucket = env('GCS_BUCKET');
+
+  if (config.smtp) {
+    const port = Number(env('SMTP_PORT', config.smtp.port));
+    const secure = process.env.SMTP_SECURE !== undefined
+      ? process.env.SMTP_SECURE === 'true'
+      : port === 465;
+    config.smtp.port = port;
+    config.smtp.secure = secure;
+  }
 
   if (config.db.type === 'mysql' && !config.isTesting) {
     config.db.connect.port = Number(env('MYSQL_PORT', config.db.connect.port));
@@ -41,10 +49,11 @@ module.exports = function applyConfig(config) {
       config.site.devEndpoints = config.site.devEndpoints.filter(ep => ep.url !== '/socialapi');
     }
 
-    const contactAddress = env('SMTP_USER', 'contact@example.com');
-    config.email.sender = { name: 'Bicycle Party', address: contactAddress };
-    config.email.support = contactAddress;
-    config.email.moderator = contactAddress;
+    const fromAddress = env('MAIL_FROM', env('SMTP_USER', 'contact@example.com'));
+    const replyAddress = env('MAIL_REPLY_TO', fromAddress);
+    config.email.sender = { name: 'Bicycle Party', address: fromAddress };
+    config.email.support = replyAddress;
+    config.email.moderator = replyAddress;
 
     config.cal.pedalp = {
       name: 'Bicycle Party 特別イベントカレンダー',

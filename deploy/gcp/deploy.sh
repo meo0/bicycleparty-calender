@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${GCP_PROJECT_ID:?Set GCP_PROJECT_ID}"
-: "${MAIL_FROM:?Set MAIL_FROM to a verified Resend address}"
+: "${SMTP_HOST:?Set SMTP_HOST to the university SMTP server}"
+: "${SMTP_USER:?Set SMTP_USER to the SMTP login user}"
+SMTP_PORT=${SMTP_PORT:-587}
+MAIL_FROM=${MAIL_FROM:-$SMTP_USER}
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "Commit the reviewed changes before deploying a SHA-tagged build." >&2
   exit 1
@@ -16,10 +19,11 @@ connection="$GCP_PROJECT_ID:$GCP_REGION:bicycleparty-db"
 bucket="$GCP_PROJECT_ID-bicycleparty-images"
 revision=$(git rev-parse HEAD)
 image="$GCP_REGION-docker.pkg.dev/$GCP_PROJECT_ID/bicycleparty/api:$revision"
-# Public settings only; passwords and API keys are injected from Secret Manager.
-settings="NODE_ENV=production,AUTO_INITIALIZE_DB=false,MYSQL_ENGINE=InnoDB,MYSQL_SOCKET_PATH=/cloudsql/$connection,MYSQL_USER=bicycleparty,MYSQL_DATABASE=bicycleparty,GCS_BUCKET=$bucket,PUBLIC_SITE_URL=$PUBLIC_SITE_URL,SMTP_USER=$MAIL_FROM"
-secrets='MYSQL_PASSWORD=bicycleparty-db-password:latest,RESEND_API_KEY=bicycleparty-resend-key:latest'
-for secret in bicycleparty-db-password bicycleparty-resend-key; do
+# Public settings only; passwords are injected from Secret Manager.
+settings="NODE_ENV=production,AUTO_INITIALIZE_DB=false,MYSQL_ENGINE=InnoDB,MYSQL_SOCKET_PATH=/cloudsql/$connection,MYSQL_USER=bicycleparty,MYSQL_DATABASE=bicycleparty,GCS_BUCKET=$bucket,PUBLIC_SITE_URL=$PUBLIC_SITE_URL,SMTP_HOST=$SMTP_HOST,SMTP_PORT=$SMTP_PORT,SMTP_USER=$SMTP_USER,MAIL_FROM=$MAIL_FROM"
+if [[ -n "${SMTP_SECURE:-}" ]]; then settings="$settings,SMTP_SECURE=$SMTP_SECURE"; fi
+secrets='MYSQL_PASSWORD=bicycleparty-db-password:latest,SMTP_PASS=bicycleparty-smtp-pass:latest'
+for secret in bicycleparty-db-password bicycleparty-smtp-pass; do
   gcloud secrets describe "$secret" --project "$GCP_PROJECT_ID" >/dev/null
 done
 # SHA tags make the source revision traceable; Cloud Run records the resolved digest.

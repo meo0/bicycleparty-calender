@@ -34,4 +34,4 @@ module.exports = {
     });
   }
 };
-require('./gcp/resendEmailer')(module.exports);
+require('./gcp/patchEmailer')(module.exports);

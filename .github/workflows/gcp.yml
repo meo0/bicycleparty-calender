@@ -63,6 +63,10 @@ jobs:
       - name: Build API image
         env:
           GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || '587' }}
+          SMTP_SECURE: ${{ vars.SMTP_SECURE }}
+          SMTP_USER: ${{ vars.SMTP_USER }}
           MAIL_FROM: ${{ vars.MAIL_FROM }}
           BUILD_ONLY: 'true'
         run: bash deploy/gcp/deploy.sh
@@ -78,6 +82,10 @@ jobs:
           GCP_REGION: asia-northeast1
           SKIP_BUILD: 'true'
           PUBLIC_SITE_URL: https://www.geijutsu.tsukuba.ac.jp/~bicycleparty/
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || '587' }}
+          SMTP_SECURE: ${{ vars.SMTP_SECURE }}
+          SMTP_USER: ${{ vars.SMTP_USER }}
           MAIL_FROM: ${{ vars.MAIL_FROM }}
         run: |
           bash deploy/gcp/deploy.sh

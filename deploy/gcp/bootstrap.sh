@@ -43,7 +43,7 @@ fi
 for name in runtime init; do
   sa="bicycleparty-$name@$project.iam.gserviceaccount.com"
   gcloud projects add-iam-policy-binding "$project" --member "serviceAccount:$sa" --role roles/cloudsql.client --condition=None >/dev/null
-  for secret in bicycleparty-db-password bicycleparty-resend-key; do
+  for secret in bicycleparty-db-password bicycleparty-smtp-pass; do
     if ! gcloud secrets describe "$secret" --project "$project" >/dev/null 2>&1; then
       gcloud secrets create "$secret" --replication-policy automatic --project "$project"
     fi
@@ -67,7 +67,7 @@ for name in runtime init build; do
 done
 gcloud artifacts repositories add-iam-policy-binding bicycleparty --location "$GCP_REGION" --project "$project" --member "$deployer" --role roles/artifactregistry.reader >/dev/null
 # Reading secret metadata is sufficient for the pre-deployment checks.
-for secret in bicycleparty-db-password bicycleparty-resend-key; do
+for secret in bicycleparty-db-password bicycleparty-smtp-pass; do
   gcloud secrets add-iam-policy-binding "$secret" --project "$project" --member "$deployer" --role roles/secretmanager.viewer >/dev/null
 done
 printf '\nInfrastructure ready. Create the SQL user and secret versions as documented before deploying.\n'
