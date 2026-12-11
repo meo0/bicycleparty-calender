@@ -60,7 +60,7 @@ deployer="serviceAccount:bicycleparty-deploy@$project.iam.gserviceaccount.com"
 for role in roles/run.developer roles/run.invoker roles/cloudbuild.builds.editor roles/serviceusage.serviceUsageConsumer roles/logging.viewer; do
   gcloud projects add-iam-policy-binding "$project" --member "$deployer" --role "$role" --condition=None >/dev/null
 done
-gcloud storage buckets add-iam-policy-binding "$source_bucket" --member "$deployer" --role roles/storage.objectAdmin >/dev/null
+gcloud storage buckets add-iam-policy-binding "$source_bucket" --member "$deployer" --role roles/storage.admin >/dev/null
 for name in runtime init build; do
   gcloud iam service-accounts add-iam-policy-binding "bicycleparty-$name@$project.iam.gserviceaccount.com" \
     --project "$project" --member "$deployer" --role roles/iam.serviceAccountUser >/dev/null
