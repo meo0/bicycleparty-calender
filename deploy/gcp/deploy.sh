@@ -59,11 +59,16 @@ candidate=$(gcloud run services describe "$service" --project "$GCP_PROJECT_ID" 
 candidate_url=$(gcloud run services describe "$service" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --format=json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["url"] for x in d["status"]["traffic"] if x.get("tag")=="candidate"))')
 # First-time public IAM binding is done by the bootstrap operator, not CI.
 # Deploy identity needs run.invoker; public runtime access is a service-level binding.
-token=$(gcloud auth print-identity-token)
+auth_header=()
 if [[ "${GITHUB_ACTIONS:-false}" == 'true' ]]; then
-  token=$(gcloud auth print-identity-token --audiences="$api_url")
+  token=$(gcloud auth print-identity-token --audiences="$api_url" 2>/dev/null || true)
+else
+  token=$(gcloud auth print-identity-token 2>/dev/null || true)
+fi
+if [[ -n "$token" ]]; then
+  auth_header=(-H "Authorization: Bearer $token")
 fi
 curl --fail --silent --show-error --retry 5 --retry-delay 3 \
-  -H "Authorization: Bearer $token" "$candidate_url/health"
+  "${auth_header[@]}" "$candidate_url/health"
 gcloud run services update-traffic "$service" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --to-revisions "$candidate=100"
 printf '\nAPI deployed: %s\n' "$api_url"
