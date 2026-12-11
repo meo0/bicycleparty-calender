@@ -115,7 +115,7 @@ gcloud run services add-iam-policy-binding bicycleparty-api \
   --member=allUsers --role=roles/run.invoker
 API_URL=$(gcloud run services describe bicycleparty-api \
   --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --format='value(status.url)')
-curl --fail "$API_URL/healthz"
+curl --fail "$API_URL/health"
 ```
 
 組織ポリシーで `allUsers` が禁止されている場合は管理者による対応が必要です。
@@ -139,7 +139,7 @@ curl --fail "$API_URL/healthz"
 | `SMTP_USER` / `SMTP_PASS` | SMTP認証ユーザーとSecret Managerのパスワード |
 | `MAIL_FROM` / `MAIL_REPLY_TO` | 送信元・返信先・運営宛コピーのアドレス（省略時は `SMTP_USER`） |
 
-既存の `/api/*.php` と画像URLの形式は維持します。`/healthz` を追加しています。
+既存の `/api/*.php` と画像URLの形式は維持します。`/health` を追加しています。
 画像URLのリビジョン番号は既存仕様と同様にキャッシュ更新用で、取得対象は最新画像です。
 画像は公開API経由で配信しますが、バケット自体には公開権限を付けません。
 
@@ -147,7 +147,7 @@ curl --fail "$API_URL/healthz"
 
 上流のバックエンド更新を取り込みやすくするため、GCP固有処理は `app/gcp/` と `deploy/gcp/` に隔離しています。
 
-- **独立ファイル（上流と競合しない）**: `app/gcp/server.js`（Cloud Run起動・CORS・`/healthz`・`/eventimages`・`appEndpoints` のラップ）、`app/gcp/init-db.js`、`app/gcp/verify-db.js`、`app/gcp/storage.js`、`app/gcp/applyConfig.js`、`app/gcp/patchEmailer.js`、`deploy/gcp/*`
+- **独立ファイル（上流と競合しない）**: `app/gcp/server.js`（Cloud Run起動・CORS・`/health`・`/eventimages`・`appEndpoints` のラップ）、`app/gcp/init-db.js`、`app/gcp/verify-db.js`、`app/gcp/storage.js`、`app/gcp/applyConfig.js`、`app/gcp/patchEmailer.js`、`deploy/gcp/*`
 - **上流ファイルへの最小フック（計6ファイル＋`app/package.json`）**: `app/config.js`（1行）、`app/db.js`（`socketPath` 分岐）、`app/models/tables.js`（`config.db.engine`）、`app/uploader.js`（`gcp/storage.write` 委譲）、`app/emailer.js`（1行）、`app/nunjucks.js`（`__dirname` 相対化）
 - 上流の `app/app.js`・`app/appEndpoints.js`・`app/endpoints/*`・`app/models/calDaily.js` などは原則そのまま維持します。
 
@@ -262,7 +262,7 @@ DBスキーマの破壊的変更はこのデプロイでは行わないため、
 DB復旧はCloud SQLのバックアップ/PITRから**別インスタンス**へ復元し、内容を確認してから接続先を変更します。
 画像復旧はStorageのオブジェクトの過去世代を確認し、必要な世代をライブオブジェクトへコピーします。
 GCPでの実機検証時に、テストイベント・画像についてバックアップ復元できることも確認してください。
-Cloud MonitoringでCloud Runの5xx・レイテンシ・SQL接続数を確認し、Cloud Run URLの `/healthz` に稼働監視を設定します。
+Cloud MonitoringでCloud Runの5xx・レイテンシ・SQL接続数を確認し、Cloud Run URLの `/health` に稼働監視を設定します。
 Cloud Runを0台まで縮退させるため、初回アクセスには起動時間が加わります。
 
 ## 7. ローカルとCIの検証

@@ -64,6 +64,6 @@ if [[ "${GITHUB_ACTIONS:-false}" == 'true' ]]; then
   token=$(gcloud auth print-identity-token --audiences="$api_url")
 fi
 curl --fail --silent --show-error --retry 5 --retry-delay 3 \
-  -H "Authorization: Bearer $token" "$candidate_url/healthz"
+  -H "Authorization: Bearer $token" "$candidate_url/health"
 gcloud run services update-traffic "$service" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --to-revisions "$candidate=100"
 printf '\nAPI deployed: %s\n' "$api_url"

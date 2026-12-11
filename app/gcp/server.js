@@ -23,7 +23,7 @@ function createApp() {
     next();
   });
 
-  app.get('/healthz', async (req, res) => {
+  app.get('/health', async (req, res) => {
     try {
       await verifyDbModule.verifyDb();
       res.json({ status: 'ok' });

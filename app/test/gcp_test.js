@@ -74,13 +74,13 @@ describe('GCP API health, CORS, and upstream mounting', () => {
   afterEach(() => sinon.restore());
 
   it('checks initialized database health', async () => {
-    const res = await request(app).get('/healthz').expect(200);
+    const res = await request(app).get('/health').expect(200);
     assert.deepEqual(res.body, { status: 'ok' });
   });
 
   it('reports database failure without revealing details', async () => {
     sinon.stub(verifyDbModule, 'verifyDb').rejects(new Error('private database credentials'));
-    const res = await request(app).get('/healthz').expect(503);
+    const res = await request(app).get('/health').expect(503);
     assert.deepEqual(res.body, { status: 'unavailable' });
     assert.ok(!res.text.includes('private'));
   });
