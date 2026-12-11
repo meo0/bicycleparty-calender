@@ -26,3 +26,6 @@ app/eventimages/*
 bin/
 node_modules/
 /frontend/.vscode
+
+# Temporary credentials created by Google GitHub Actions
+gha-creds-*.json

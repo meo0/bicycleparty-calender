@@ -1,0 +1,13 @@
+.gcloudignore
+.git
+.gitignore
+#!include:.gitignore
+node_modules
+**/node_modules
+.aws
+.codex
+.agents
+secrets
+secrets.*
+**/.env*
+gha-creds-*.json

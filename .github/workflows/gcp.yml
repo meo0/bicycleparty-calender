@@ -1,0 +1,94 @@
+name: GCP backend and university site
+on:
+  pull_request:
+  push:
+    branches: [main, feature/gcp-cloud-run]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gcp-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: integration-only
+          MYSQL_DATABASE: integration
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pintegration-only"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: MySQL integration
+        env:
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_USER: root
+          MYSQL_PASSWORD: integration-only
+          MYSQL_DATABASE: integration
+        run: npm -w app run test:mysql
+      - run: npm run build
+      - name: Build university site with a different API
+        env:
+          DEPLOY_API_BASE_URL: https://gcp-test.example.com/api/
+        run: npm run build:geijutsu
+      - run: docker build -f deploy/gcp/Dockerfile -t bicycleparty-api:test .
+  backend:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && ((github.ref == 'refs/heads/main' && vars.GCP_ENABLED == 'true') || (github.ref == 'refs/heads/feature/gcp-cloud-run' && vars.GCP_BRANCH_DEPLOY_ENABLED == 'true')))
+    runs-on: ubuntu-latest
+    environment: gcp-production
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      api_base_url: ${{ steps.deploy.outputs.api_base_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Build API image
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          BUILD_ONLY: 'true'
+        run: bash deploy/gcp/deploy.sh
+      # Refresh the federated identity after the potentially long container build.
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Build and deploy API
+        id: deploy
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: asia-northeast1
+          SKIP_BUILD: 'true'
+          PUBLIC_SITE_URL: https://www.geijutsu.tsukuba.ac.jp/~bicycleparty/
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+        run: |
+          bash deploy/gcp/deploy.sh
+          api_url="$(gcloud run services describe bicycleparty-api --region "$GCP_REGION" --format='value(status.url)')"
+          echo "api_base_url=$api_url/api/" >> "$GITHUB_OUTPUT"
+  university:
+    needs: backend
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/deploy-artwork.yml
+    with:
+      api_base_url: ${{ needs.backend.outputs.api_base_url }}
+    secrets: inherit

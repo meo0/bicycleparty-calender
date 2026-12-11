@@ -12,37 +12,35 @@ const listen = env_default('NODE_PORT', 3080);
 // the user facing server.
 const siteHost = siteUrl(listen);
 
-// location of app.js ( same as config.cs )
-const appPath =  path.resolve(__dirname);
+// location of app.js ( same as config.js )
+const appPath = path.resolve(__dirname);
 
 // for max file size
 const bytesPerMeg = 1024*1024;
 
 const staticFiles = env_default('SHIFT_STATIC_FILES');
 
+const isTesting = !!(process.env.npm_lifecycle_event || "").match(/test$/);
+// read the command line parameter for db configuration
+const dbType = env_default('npm_config_db');
+const dbDebug = !!env_default('npm_config_db_debug');
+
 const config = {
   appPath,
   api: {
     header: 'Api-Version',
-    version: "3.59.3",
+    version: "3.63.0",
   },
-  db: {
-    host: env_default('MYSQL_HOST', 'db'),
-    port: 3306, // standard mysql port.
-    user: env_default('MYSQL_USER', 'shift'),
-    pass: env_default('MYSQL_PASSWORD', 'ok124'),
-    name: env_default('MYSQL_DATABASE', 'shift'),
-    type: "mysql2", // name of driver, installed by npm
-  },
-  // Resend API key (HTTPS-based email delivery; used in production on Railway)
-  resendApiKey: env_default('RESEND_API_KEY'),
+  db: getDatabaseConfig(dbType, isTesting),
+  // maybe bad, but some code likes to know:
+  isTesting,
   // a nodemailer friendly config, or false if smtp is not configured.
   smtp: getSmtpSettings(),
   site: {
-    name: "Bicycle Party",
+    name: "SHIFT to Bikes",
     listen,
     path: "/",
-    // used for crawl url, shareable links, and the manage url sent in email
+    // used for shareable links, and the manage url sent in email
     url(...parts) {
      const base = `${siteHost}${config.site.path}`;
      return base + parts.join("/");
@@ -66,27 +64,23 @@ const config = {
       // loads http://localhost:3080/events/index.html
       url: "/events/:series_id/:caldaily_id/:slug?",
       filePath: path.posix.resolve(staticFiles, 'events', 'index.html')
-    },
-    // NOTE: SNSフィードを設定する場合は以下のコメントを解除
-    // {
-    //   url: "/socialapi",
-    //   remoteUrl: "https://example.com/feed.rss",
-    // }
-    ],
+    },{
+      url: "/socialapi",
+      remoteUrl: "https://pdx.social/@shift2bikes.rss",
+    }],
   },
   // various useful email addresses
   // ( for sendConfirmationEmail() )
   // https://nodemailer.com/message/addresses/
-  // NOTE: メールアドレスが決まったら以下を更新してください
   email: {
     sender: {
-      name: 'Bicycle Party',
-      address: env_default('SMTP_USER', 'contact@example.com')
+      name: 'SHIFT to Bikes',
+      address: 'bikefun@shift2bikes.org'
     },
     // the confirmation emailer sets this as the reply-to
-    support: env_default('SMTP_USER', 'contact@example.com'),
+    support: "bikecal@shift2bikes.org",
     // the confirmation emailer blind copies this address
-    moderator: env_default('SMTP_USER', 'contact@example.com'),
+    moderator: "shift-event-email-archives@googlegroups.com",
     logfile: function() {
       const logfile = env_default('SHIFT_EMAIL_LOG');
       return logfile ? path.resolve(appPath, logfile) : false;
@@ -121,37 +115,29 @@ const config = {
       'image/png'  : '.png',
     },
   },
-  crawl: {
-    // NOTE: OGP画像URLを設定してください
-    image: '/images/shift-logo-large.jpg',
-    title: 'Bicycle Party - つくば市自転車イベントカレンダー',
-    description: '楽しい自転車イベントを見つけよう！' +
-      'Bicycle Partyは、つくば市の自転車イベント情報を共有するコミュニティです。',
-  },
   cal: {
-    // NOTE: 特別イベント用カレンダー（フェスティバル名が決まったら更新）
     pedalp: {
-      name: 'Bicycle Party 特別イベントカレンダー',
-      desc: '特別イベント期間中の自転車イベントを探そう！',
-      guid: 'event@bicycleparty.example.com', // TODO: 実際のドメインに変更
-      filename: 'bicycleparty-event-calendar',
+      name: 'Pedalpalooza Bike Calendar',
+      desc: 'Find fun Pedalpalooza bike events!',
+      guid: 'shift@shift2bikes.org',
+      filename: 'pedalpalooza-calendar',
     },
     shift: {
-      name: 'Bicycle Party コミュニティカレンダー',
-      desc: '年間を通じた自転車イベントを探そう。',
-      guid: 'community@bicycleparty.example.com', // TODO: 実際のドメインに変更
-      filename: 'bicycleparty-calendar',
+      name: 'Shift Community Calendar',
+      desc: 'Find fun bike events all year round.',
+      guid: 'community@shift2bikes.org',
+      filename: 'shift-calendar',
     },
     // shared properties:
     base: {
       ext: '.ics',
       maxage: 60*60*3, // 3 hours
       // the software that created the calendar
-      // NOTE: 実際のドメインに変更してください
-      prod: '-//bicycleparty.example.com//NONSGML bicycleparty-cal v1.0//JP',
+      prod: '-//shift2bikes.org//NONSGML shiftcal v2.1//EN',
     },
   },
 };
+require('./gcp/applyConfig')(config);
 module.exports = config;
 
 // determine the user facing prefix for generating page and image links.
@@ -193,6 +179,8 @@ function getSmtpSettings() {
     return {
       host: host,
       port:  587,
+      // secure should be true for 465;
+      // false for everything else; and everyone seems to want 587.
       secure: false,
       auth: {
         user: env_default('SMTP_USER'),
@@ -200,4 +188,62 @@ function getSmtpSettings() {
       }
     };
   }
+}
+
+// our semi-agnostic database configuration
+function getDatabaseConfig(dbType, isTesting) {
+  // dbType comes from the command-line
+  // if nothing was specfied, use the MYSQL_DATABASE environment variable
+  const env = env_default('MYSQL_DATABASE')
+  if (!dbType && env) {
+    dbType = env.startsWith("sqlite") ? env : null;
+  }
+  if (!dbType) {
+    dbType =  isTesting ? 'sqlite' : 'mysql'
+  }
+  const [name, parts] = dbType.split(':');
+  const config = {
+    mysql: !isTesting ? getMysqlDefault : getMysqlTesting,
+    sqlite: getSqliteConfig,
+  }
+  if (!name in config) {
+    throw new Error(`unknown database type '${dbType}'`)
+  }
+  return {
+    type: name,
+    connect: config[name](parts),
+    debug: dbDebug,
+  }
+}
+
+// the default for mysql when running dev or production
+function getMysqlDefault() {
+  return {
+    host: env_default('MYSQL_HOST', 'db'),
+    port: env_default('MYSQL_PORT', 3306), // standard mysql port.
+    user: env_default('MYSQL_USER', 'shift'),
+    pass: env_default('MYSQL_PASSWORD', 'ok124'),
+    name: env_default('MYSQL_DATABASE', 'shift'),
+  }
+}
+
+// the default for mysql when running tests
+function getMysqlTesting() {
+  return {
+    host: "localhost",
+    port: 3308,  // custom EXTERNAL port to avoid conflicts
+    user: 'shift_test',
+    pass: 'shift_test',
+    name: 'shift_test',
+  }
+}
+
+// the default for sqlite
+// if filename is null, it uses a memory database
+// paths are relative to npm's starting path.
+function getSqliteConfig(filename) {
+  const connection = !filename ? ":memory:" : path.resolve(appPath, filename);
+  return {
+    name: connection
+  };
 }

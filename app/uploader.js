@@ -23,17 +23,7 @@ exports.uploader = {
     if (!ext) {
       return Promise.reject(Error("cant store an image without a valid extension"));
     }
-    // ex. '/opt/backend/eventimages/7431.jpg'
-    // this uses regular path ( not posix ) because it involves local files.
-    const outpath = path.join(config.image.dir, name + ext);
-
-    // file.path indicates a temp file in a temp directory
-    // file.buffer is used if the image contents were uploaded into memory.
-    const saveImage = file.path ? fsp.rename(file.path, outpath) :
-          file.buffer ? fsp.writeFile(outpath, file.buffer) :
-          Promise.reject("Image has no data");
-    // after moving/writing the file, return the name and extension.
-    return saveImage.then(_ => ({ name,  ext }));
+    return require('./gcp/storage').write(name + ext, file).then(() => ({ name, ext }));
   },
 
   // generates "middleware" for express endpoints

@@ -24,7 +24,7 @@
 
 ### 必要なもの
 
-- Node.js 20
+- Node.js 24
 - npm
 
 リポジトリのルートで次を実行します。
@@ -95,6 +95,10 @@ npm run build:geijutsu
 ```
 
 生成物は `bin/geijutsu-public/` に出力されます。GitHub Actions は `main` ブランチへの push または手動実行で、この内容を SFTP デプロイします。GitHub Environment、Secrets、手動アップロードの設定は [芸術系サーバーへのデプロイ手順](docs/GEIJUTSU_DEPLOY.md) を参照してください。
+
+### GCPバックエンド
+
+Cloud Run・Cloud SQL・Cloud StorageでAPIを動かす構成を追加しています。初回構築、GitHub連携、大学サイトでのブランチ検証と復元は [GCPデプロイ手順](docs/GCP_DEPLOY.md) を参照してください。
 
 ## ディレクトリ構成
 

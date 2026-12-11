@@ -1,0 +1,18 @@
+.git
+node_modules
+**/node_modules
+bin
+site
+backend
+.aws
+.codex
+.agents
+secrets
+secrets.*
+**/.env*
+**/*.db
+**/eventimages/*
+**/test
+
+# Temporary credentials created by Google GitHub Actions
+gha-creds-*.json

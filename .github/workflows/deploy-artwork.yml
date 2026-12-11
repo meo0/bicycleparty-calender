@@ -1,84 +1,95 @@
 name: Deploy to Artwork server
-
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
-
+    inputs:
+      api_base_url:
+        description: 'API base URL including /api/ (empty uses repository variable or Railway)'
+        type: string
+      restore_run_id:
+        description: 'Restore university-backup from this workflow run ID instead of publishing'
+        type: string
+  workflow_call:
+    inputs:
+      api_base_url:
+        type: string
+        required: true
 permissions:
   contents: read
-
+  actions: read
 concurrency:
   group: artwork-production
   cancel-in-progress: false
-
-defaults:
-  run:
-    shell: bash
-
 jobs:
   deploy:
-    name: Build and deploy
+    # GCP orchestrates main deployments once explicitly enabled after bootstrap.
+    if: inputs.api_base_url != '' || github.event_name != 'push' || vars.GCP_ENABLED != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     environment:
       name: artwork-production
       url: https://www.geijutsu.tsukuba.ac.jp/~bicycleparty/
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           submodules: recursive
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
+        if: inputs.restore_run_id == ''
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build for geijutsu server
-        run: npm run build:geijutsu
-
-      - name: Install SFTP password helper
+      - name: Build site
+        if: inputs.restore_run_id == ''
+        env:
+          DEPLOY_API_BASE_URL: ${{ inputs.api_base_url || vars.DEPLOY_API_BASE_URL }}
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes sshpass
-
-      - name: Configure server host keys
+          npm ci
+          npm run build:geijutsu
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install SFTP client
+        run: pip install paramiko==3.5.1
+      - name: Configure host keys
         env:
           SFTP_HOST_KEY: ${{ secrets.SFTP_HOST_KEY }}
         run: |
-          if [[ -z "$SFTP_HOST_KEY" ]]; then
-            echo "SFTP_HOST_KEY is not configured." >&2
-            exit 1
-          fi
-
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SFTP_HOST_KEY" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
-
-      - name: Upload site over SFTP
+          test -n "$SFTP_HOST_KEY"
+          install -m 700 -d "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$SFTP_HOST_KEY" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/known_hosts"
+      - name: Snapshot current university site
+        if: inputs.restore_run_id == ''
         env:
-          SSHPASS: ${{ secrets.SFTP_PASSWORD }}
-        run: |
-          if [[ -z "$SSHPASS" ]]; then
-            echo "SFTP_PASSWORD is not configured." >&2
-            exit 1
-          fi
-
-          sshpass -e sftp \
-            -oBatchMode=no \
-            -oStrictHostKeyChecking=yes \
-            -P 22 \
-            -b - \
-            bicycleparty@www.geijutsu.tsukuba.ac.jp <<'SFTP'
-          cd /public_html
-          lcd bin/geijutsu-public
-          put -r *
-          put .htaccess
-          SFTP
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+          SFTP_KNOWN_HOSTS: ${{ runner.temp }}/ssh/known_hosts
+        run: python deploy/gcp/sftp_site.py backup
+      - name: Save rollback artifact before publishing
+        if: inputs.restore_run_id == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: university-backup
+          path: bin/university-backup/
+          include-hidden-files: true
+          retention-days: 30
+      - name: Publish (restore snapshot on transfer failure)
+        if: inputs.restore_run_id == ''
+        env:
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+          SFTP_KNOWN_HOSTS: ${{ runner.temp }}/ssh/known_hosts
+        run: python deploy/gcp/sftp_site.py publish
+      - name: Download selected rollback artifact
+        if: inputs.restore_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: university-backup
+          path: bin/university-backup/
+          run-id: ${{ inputs.restore_run_id }}
+          github-token: ${{ github.token }}
+      - name: Restore selected snapshot
+        if: inputs.restore_run_id != ''
+        env:
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+          SFTP_KNOWN_HOSTS: ${{ runner.temp }}/ssh/known_hosts
+        run: python deploy/gcp/sftp_site.py restore

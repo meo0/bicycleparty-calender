@@ -98,9 +98,11 @@ async function validateBuild() {
     'Vite assets are missing the geijutsu base path',
   );
   assert(
-    bundle.includes('https://genuine-delight-production-a46d.up.railway.app/api/'),
-    'Vite bundle is missing the Railway API URL',
+    bundle.includes(process.env.VITE_API_BASE_URL || 'https://genuine-delight-production-a46d.up.railway.app/api/'),
+    'Vite bundle is missing the configured API URL',
   );
+  const legacyConfig = await readFile(path.join(outputDir, 'js/cal/config.min.js'), 'utf8');
+  assert(legacyConfig.includes(process.env.VITE_API_BASE_URL || 'https://genuine-delight-production-a46d.up.railway.app/api/'), 'Hugo is missing the configured API URL');
   assert(bundle.includes('path:"/events/"'), 'Vue Router routes were not generated');
   assert(
     !bundle.includes(`path:"${basePath}events/"`),

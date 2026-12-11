@@ -80,3 +80,19 @@ secrets:
 
 The workflow uploads the generated files without deleting unrelated or stale
 files already present under `/public_html/`.
+
+## GCP backend and rollback
+
+For GCP setup, branch deployments to the current university site, and restoring
+a pre-deployment snapshot, see [GCP deployment](GCP_DEPLOY.md).
+
+The SFTP workflow now snapshots the remote site before publishing and stores a
+`university-backup` artifact for 30 days. An upload failure triggers a restore
+attempt. Functional failures require selecting the snapshot run ID manually.
+
+`DEPLOY_API_BASE_URL=https://YOUR_SERVICE.run.app/api/ npm run build:geijutsu`
+sets the API and event-image URLs for both Hugo and Vue. Without an override,
+the existing Railway configuration remains the default.
+
+When repository variable `GCP_ENABLED=true`, the GCP workflow orchestrates main
+deployments. The university workflow can still be called manually or reused.

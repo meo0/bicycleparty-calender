@@ -16,7 +16,7 @@ const geijutsuPath = "../bin/geijutsu-public/";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, __dirname, 'VITE_');
+  const env = { ...loadEnv(mode, __dirname, 'VITE_'), ...process.env };
   const siteBase = env.VITE_SITE_BASE || '/';
   const content = mode === 'geijutsu'
     ? geijutsuPath

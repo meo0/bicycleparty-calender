@@ -42,7 +42,7 @@ export default {
   <div class="c-search__controls">
     <InputText name="search" label="検索" :attrs :model :shouldSelect/>
     <span class="c-search__past">
-      <label for="all">過去のイベントを含む </label>
+      <label for="all">過去のイベントのみ検索 </label>
       <input type="checkbox" id="all" v-model="searchAll"/>
     </span>
   </div>

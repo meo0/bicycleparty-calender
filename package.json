@@ -16,30 +16,24 @@
   "scripts": {
     "start": "npm -w app start",
     "prestart": "npm i --omit dev --audit false --fund false --ignore-scripts",
-    
     "dev": "concurrently -k \"npm:dev-*\"",
     "predev": "env-cmd -f tools/dev.env node tools/setupEventImages.js",
     "dev-app": "env-cmd -f tools/dev.env npm -w app start",
     "dev-hugo": "exec-bin bin/hugo/hugo -w -s site -e development -d ../bin/dist",
     "dev-cal": "env-cmd -f tools/dev.env npm -w cal run dev",
-    
     "build": "concurrently  --max-processes 1 -k \"npm:build-*\"",
     "build-hugo": "exec-bin bin/hugo/hugo -s site -d ../bin/dist",
     "build-vite": "npm -w cal run build",
-
-    "build:geijutsu": "npm run build:hugo:geijutsu && npm run build:vite:geijutsu && node tools/prepareGeijutsuBuild.js",
+    "build:geijutsu": "node tools/buildGeijutsu.js",
     "build:hugo:geijutsu": "exec-bin bin/hugo/hugo -s site -e geijutsu -d ../bin/geijutsu-public --cleanDestinationDir",
     "build:vite:geijutsu": "npm -w cal run build:geijutsu",
-
     "predeploy": "npm i --workspaces=false && npm i -w cal",
     "deploy": "concurrently --max-processes 1 -P 'npm:deploy:hugo -- {@}' 'npm:deploy:vite' --",
     "deploy:hugo": "exec-bin bin/hugo/hugo -s site",
     "deploy:vite": "npm -w cal run deploy",
     "postdeploy": "cp site/public/404/index.html site/public/404.html",
-    
     "postinstall": "hugo-installer --version 0.144.2",
-    "test": "npm -w app run test",
-
+    "test": "npm -w app test --",
     "preview": "concurrently --kill-others-on-fail \"npm:preview-*\"",
     "preview-hugo": "npm run dev-hugo",
     "preview-cal": "npm -w cal run build",

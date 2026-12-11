@@ -1,0 +1,63 @@
+// Fork & GCP configuration overrides kept separate from upstream app/config.js
+// so upstream merges stay minimal.
+function env(name, fallback) {
+  return process.env[name] ?? fallback;
+}
+
+module.exports = function applyConfig(config) {
+  config.production = env('NODE_ENV') === 'production';
+  config.autoInitializeDb = env('AUTO_INITIALIZE_DB', 'true') === 'true';
+  config.resendApiKey = env('RESEND_API_KEY');
+  config.site.listen = Number(env('PORT', env('NODE_PORT', config.site.listen)));
+  config.db.engine = env('MYSQL_ENGINE', 'InnoDB');
+  config.image.bucket = env('GCS_BUCKET');
+
+  if (config.db.type === 'mysql' && !config.isTesting) {
+    config.db.connect.port = Number(env('MYSQL_PORT', config.db.connect.port));
+    const socketPath = env('MYSQL_SOCKET_PATH');
+    if (socketPath) config.db.connect.socketPath = socketPath;
+  }
+
+  const publicSiteUrl = env('PUBLIC_SITE_URL');
+  const publicApiUrl = env('PUBLIC_API_URL');
+  const upstreamSiteUrl = config.site.url.bind(config.site);
+
+  config.site.url = (...parts) => {
+    if (parts[0] === 'api' && publicApiUrl) {
+      return new URL(parts.slice(1).join('/'), publicApiUrl.replace(/\/?$/, '/')).toString();
+    }
+    if (publicSiteUrl) {
+      const base = publicSiteUrl.replace(/\/+$/, '') + config.site.path;
+      return base + parts.join('/');
+    }
+    return upstreamSiteUrl(...parts);
+  };
+
+  // Preserve upstream golden fixtures when running `npm test`; apply Bicycle Party
+  // branding for all dev and production runs.
+  if (!config.isTesting) {
+    config.site.name = 'Bicycle Party';
+    if (Array.isArray(config.site.devEndpoints)) {
+      config.site.devEndpoints = config.site.devEndpoints.filter(ep => ep.url !== '/socialapi');
+    }
+
+    const contactAddress = env('SMTP_USER', 'contact@example.com');
+    config.email.sender = { name: 'Bicycle Party', address: contactAddress };
+    config.email.support = contactAddress;
+    config.email.moderator = contactAddress;
+
+    config.cal.pedalp = {
+      name: 'Bicycle Party 特別イベントカレンダー',
+      desc: '特別イベント期間中の自転車イベントを探そう！',
+      guid: 'event@bicycleparty.example.com',
+      filename: 'bicycleparty-event-calendar',
+    };
+    config.cal.shift = {
+      name: 'Bicycle Party コミュニティカレンダー',
+      desc: '年間を通じた自転車イベントを探そう。',
+      guid: 'community@bicycleparty.example.com',
+      filename: 'bicycleparty-calendar',
+    };
+    config.cal.base.prod = '-//bicycleparty.example.com//NONSGML bicycleparty-cal v1.0//JP';
+  }
+};
