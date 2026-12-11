@@ -71,7 +71,7 @@ bash deploy/gcp/bootstrap.sh
 | リソース | 初期設定 |
 | --- | --- |
 | Cloud Run `bicycleparty-api` | 東京、1 vCPU、512 MiB、最小0・最大2インスタンス、同時実行10 |
-| Cloud SQL `bicycleparty-db` | MySQL 8.4 / Enterprise、`db-g1-small`、単一ゾーン、SSD 10 GB |
+| Cloud SQL `bicycleparty-db` | MySQL 8.4 / Enterprise、`db-f1-micro`（最小構成）、単一ゾーン、SSD 10 GB |
 | DB `bicycleparty` | utf8mb4 / utf8mb4_unicode_ci、InnoDB |
 | Cloud Storage `PROJECT_ID-bicycleparty-images` | 東京、非公開、均一なアクセス制御、バージョニング、旧版30日保持 |
 | Cloud Storage `PROJECT_ID-bicycleparty-build-source` | Cloud Buildへのソースアップロード用、非公開 |

@@ -18,7 +18,7 @@ if ! gcloud artifacts repositories describe bicycleparty --location "$GCP_REGION
 fi
 if ! gcloud sql instances describe bicycleparty-db --project "$project" >/dev/null 2>&1; then
   gcloud sql instances create bicycleparty-db --project "$project" --region "$GCP_REGION" \
-    --database-version MYSQL_8_4 --edition ENTERPRISE --tier db-g1-small \
+    --database-version MYSQL_8_4 --edition ENTERPRISE --tier "${SQL_TIER:-db-f1-micro}" \
     --storage-type SSD --storage-size 10GB --availability-type ZONAL \
     --backup-start-time 18:00 --enable-bin-log --retained-backups-count 7 --deletion-protection
 fi
