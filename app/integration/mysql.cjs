@@ -35,6 +35,7 @@ describe('MySQL 8.4 backend integration', () => {
       eventduration: 60,
       locname: 'つくば駅',
       area: Area.Portland,
+      highlight: 0,
       hidden: 0,
       password: 'integration-secret',
     });
