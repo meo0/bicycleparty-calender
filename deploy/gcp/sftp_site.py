@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path, PurePosixPath
+import socket
 import stat
 import paramiko
 
@@ -52,6 +53,40 @@ def restore(sftp, root, snapshot):
             pass
 
 
+def open_transport(host, username, password, hostkeys):
+    known = paramiko.HostKeys(str(hostkeys))
+
+    def dial():
+        sock = socket.create_connection((host, 22), timeout=30)
+        transport = paramiko.Transport(sock)
+        transport.start_client(timeout=30)
+        server_key = transport.get_remote_server_key()
+        if not known.check(host, server_key):
+            transport.close()
+            raise paramiko.SSHException(f'Server {host!r} not found in known_hosts')
+        return transport
+
+    transport = dial()
+    try:
+        try:
+            transport.auth_password(username, password)
+            return transport
+        except paramiko.AuthenticationException:
+            # FreeBSD/PAM OpenSSH servers advertise both password and keyboard-interactive
+            # and reject plain password auth; fall back to keyboard-interactive like OpenSSH.
+            if not transport.is_active():
+                transport.close()
+                transport = dial()
+            transport.auth_interactive(
+                username,
+                lambda title, instructions, prompts: [password for _ in prompts],
+            )
+            return transport
+    except Exception:
+        transport.close()
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=['backup', 'publish', 'restore'])
@@ -59,15 +94,13 @@ def main():
     parser.add_argument('--snapshot', type=Path, default=Path('bin/university-backup'))
     args = parser.parse_args()
     root = PurePosixPath('/public_html')
-    client = paramiko.SSHClient()
     hostkeys = Path(os.environ['SFTP_KNOWN_HOSTS'])
-    client.load_host_keys(str(hostkeys))
-    client.set_missing_host_key_policy(paramiko.RejectPolicy())
-    client.connect('www.geijutsu.tsukuba.ac.jp', username='bicycleparty',
-                   password=os.environ['SFTP_PASSWORD'], look_for_keys=False,
-                   allow_agent=False, timeout=30)
+    password = os.environ['SFTP_PASSWORD'].rstrip('\r\n')
+    if not password:
+        raise ValueError('SFTP_PASSWORD is empty')
+    transport = open_transport('www.geijutsu.tsukuba.ac.jp', 'bicycleparty', password, hostkeys)
     try:
-        with client.open_sftp() as sftp:
+        with paramiko.SFTPClient.from_transport(transport) as sftp:
             if args.mode == 'backup':
                 if args.snapshot.exists():
                     raise ValueError('Use a new snapshot directory')
@@ -91,7 +124,7 @@ def main():
                     raise
                 print('Site published')
     finally:
-        client.close()
+        transport.close()
 
 
 if __name__ == '__main__':
